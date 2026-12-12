@@ -97,7 +97,7 @@ func clearAllConfigEnvVars(t *testing.T) {
 		"DASHBOARD_LIVE_LOGS_REPLAY_LIMIT", "DASHBOARD_LIVE_LOGS_HEARTBEAT_SECONDS",
 		"GUARDRAILS_ENABLED", "ENABLE_GUARDRAILS_FOR_BATCH_PROCESSING", "PLUGINS_ENABLED", "PLUGINS_LOAD",
 		"FAILOVER_MODE", "FAILOVER_MANUAL_RULES_PATH", "FAILOVER_ENABLED", "FAILOVER_RULES_JSON", "FAILOVER_DISABLED_MODELS", "FAILOVER_DISABLED_MODELS_JSON",
-		"MODELS_ENABLED_BY_DEFAULT", "KEEP_ONLY_ALIASES_AT_MODELS_ENDPOINT", "MODELS_VLLM_DISCOVERY_COMPAT", "UNQUALIFIED_MODEL_IDS_AT_MODELS_ENDPOINT", "CONFIGURED_PROVIDER_MODELS_MODE",
+		"MODELS_ENABLED_BY_DEFAULT", "KEEP_ONLY_ALIASES_AT_MODELS_ENDPOINT", "RESPONSE_MODEL_USE_VIRTUAL_ID", "MODELS_VLLM_DISCOVERY_COMPAT", "UNQUALIFIED_MODEL_IDS_AT_MODELS_ENDPOINT", "CONFIGURED_PROVIDER_MODELS_MODE",
 		"HTTP_TIMEOUT", "HTTP_RESPONSE_HEADER_TIMEOUT", "HTTP_MAX_IDLE_CONNS_PER_HOST", "HTTP_TLS_CA_FILE", "HTTP_TLS_CLIENT_CERT_FILE", "HTTP_TLS_CLIENT_KEY_FILE", "HTTP_TLS_INSECURE_SKIP_VERIFY",
 		"WORKFLOW_REFRESH_INTERVAL",
 		"LITELLM_TAGS_ENABLED",
@@ -178,6 +178,7 @@ func TestBuildDefaultConfig(t *testing.T) {
 	assert.Equal(t, 15, cfg.Admin.LiveLogsHeartbeatSeconds)
 	assert.True(t, cfg.Models.EnabledByDefault)
 	assert.False(t, cfg.Models.KeepOnlyAliasesAtModelsEndpoint)
+	assert.False(t, cfg.Models.ResponseModelUseVirtualID)
 	assert.False(t, cfg.Models.UnqualifiedModelIDsAtModelsEndpoint)
 	assert.False(t, cfg.Guardrails.EnableForBatchProcessing)
 	assert.Equal(t, FailoverModeManual, cfg.Failover.DefaultMode)
@@ -661,6 +662,7 @@ server:
 models:
   enabled_by_default: false
   keep_only_aliases_at_models_endpoint: true
+  response_model_use_virtual_id: true
   unqualified_model_ids_at_models_endpoint: true
   configured_provider_models_mode: allowlist
 cache:
@@ -680,6 +682,7 @@ logging:
 
 		assert.Equal(t, "3000", cfg.Server.Port)
 		assert.True(t, cfg.Server.PprofEnabled)
+		assert.True(t, cfg.Models.ResponseModelUseVirtualID)
 		assert.False(t, cfg.Models.EnabledByDefault)
 		assert.True(t, cfg.Models.KeepOnlyAliasesAtModelsEndpoint)
 		assert.True(t, cfg.Models.UnqualifiedModelIDsAtModelsEndpoint)
@@ -1185,6 +1188,7 @@ func TestLoad_EnvOverridesDefaults(t *testing.T) {
 		t.Setenv("PORT", "5555")
 		t.Setenv("MODELS_ENABLED_BY_DEFAULT", "false")
 		t.Setenv("KEEP_ONLY_ALIASES_AT_MODELS_ENDPOINT", "true")
+		t.Setenv("RESPONSE_MODEL_USE_VIRTUAL_ID", "true")
 		t.Setenv("UNQUALIFIED_MODEL_IDS_AT_MODELS_ENDPOINT", "true")
 		t.Setenv("CONFIGURED_PROVIDER_MODELS_MODE", "allowlist")
 		t.Setenv("USAGE_PRICING_RECALCULATION_ENABLED", "false")
@@ -1199,6 +1203,7 @@ func TestLoad_EnvOverridesDefaults(t *testing.T) {
 
 		assert.Equal(t, "5555", cfg.Server.Port)
 		assert.False(t, cfg.Models.EnabledByDefault)
+		assert.True(t, cfg.Models.ResponseModelUseVirtualID)
 		assert.True(t, cfg.Models.KeepOnlyAliasesAtModelsEndpoint)
 		assert.True(t, cfg.Models.UnqualifiedModelIDsAtModelsEndpoint)
 		assert.Equal(t, ConfiguredProviderModelsModeAllowlist, cfg.Models.ConfiguredProviderModelsMode)

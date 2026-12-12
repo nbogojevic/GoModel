@@ -109,6 +109,7 @@ type Config struct {
 	BatchRequestPreparer            BatchRequestPreparer                   // Optional: batch request preparer before native provider submission
 	ExposedModelLister              ExposedModelLister                     // Optional: additional public models to merge into GET /v1/models
 	KeepOnlyAliasesAtModelsEndpoint bool                                   // Whether GET /v1/models should hide concrete provider models
+	ResponseModelUseVirtualID       bool                                   // Return the applied virtual ID in Chat Completions responses
 	VLLMDiscoveryCompat             bool                                   // Whether GET /v1/models should advertise models the way a vLLM runtime does
 	PassthroughSemanticEnrichers    []core.PassthroughSemanticEnricher     // Optional: provider-owned passthrough semantic enrichers before workflow resolution
 	BatchStore                      batchstore.Store                       // Optional: Batch lifecycle persistence store
@@ -570,7 +571,11 @@ func New(provider core.RoutableProvider, cfg *Config) *Server {
 	if cfg != nil && cfg.AuthVerifyEnabled {
 		info.GET("/v1/auth/verify", handler.AuthVerify)
 	}
-	openai.POST("/v1/chat/completions", handler.ChatCompletion)
+	chatCompletion := handler.ChatCompletion
+	if cfg != nil && cfg.ResponseModelUseVirtualID {
+		chatCompletion = withVirtualResponseModel(chatCompletion)
+	}
+	openai.POST("/v1/chat/completions", chatCompletion)
 	anthropic.POST("/v1/messages", handler.Messages)
 	anthropic.POST("/v1/messages/count_tokens", handler.CountMessageTokens)
 	anthropic.POST("/v1/messages/batches", handler.MessagesBatches)

@@ -89,7 +89,7 @@ func ResolveRequestModelWithAuthorizer(
 ) (*core.RequestModelResolution, error) {
 	requested = core.NewRequestedModelSelector(requested.Model, requested.ProviderHint)
 
-	resolvedSelector, route, aliasApplied, err := resolveExecutionRoute(ctx, provider, resolver, requested)
+	resolvedSelector, route, aliasApplied, virtualModelID, err := resolveExecutionRoute(ctx, provider, resolver, requested)
 	refreshed := false
 	if err != nil {
 		var refreshErr error
@@ -100,7 +100,7 @@ func ResolveRequestModelWithAuthorizer(
 		if !refreshed {
 			return nil, resolutionError(err)
 		}
-		resolvedSelector, route, aliasApplied, err = resolveExecutionRoute(ctx, provider, resolver, requested)
+		resolvedSelector, route, aliasApplied, virtualModelID, err = resolveExecutionRoute(ctx, provider, resolver, requested)
 		if err != nil {
 			return nil, resolutionError(err)
 		}
@@ -121,7 +121,7 @@ func ResolveRequestModelWithAuthorizer(
 				return nil, refreshErr
 			}
 			if refreshed {
-				resolvedSelector, route, aliasApplied, err = resolveExecutionRoute(ctx, provider, resolver, requested)
+				resolvedSelector, route, aliasApplied, virtualModelID, err = resolveExecutionRoute(ctx, provider, resolver, requested)
 				if err != nil {
 					return nil, resolutionError(err)
 				}
@@ -140,7 +140,7 @@ func ResolveRequestModelWithAuthorizer(
 				return nil, refreshErr
 			}
 			if refreshed {
-				resolvedSelector, route, aliasApplied, err = resolveExecutionRoute(ctx, provider, resolver, requested)
+				resolvedSelector, route, aliasApplied, virtualModelID, err = resolveExecutionRoute(ctx, provider, resolver, requested)
 				if err != nil {
 					return nil, resolutionError(err)
 				}
@@ -163,6 +163,7 @@ func ResolveRequestModelWithAuthorizer(
 		ProviderType:     strings.TrimSpace(provider.GetProviderType(resolvedModel)),
 		ProviderName:     ResolvedProviderName(provider, resolvedSelector, ""),
 		AliasApplied:     aliasApplied,
+		VirtualModelID:   virtualModelID,
 		VirtualModelPath: route,
 	}
 	if slowdownResolver, ok := resolver.(ModelSlowdownResolver); ok {
@@ -233,7 +234,7 @@ func ResolveExecutionSelector(
 	resolver ModelResolver,
 	requested core.RequestedModelSelector,
 ) (core.ModelSelector, bool, error) {
-	selector, _, aliasApplied, err := resolveExecutionRoute(ctx, provider, resolver, requested)
+	selector, _, aliasApplied, _, err := resolveExecutionRoute(ctx, provider, resolver, requested)
 	return selector, aliasApplied, err
 }
 
@@ -246,7 +247,7 @@ func ResolveExecutionRoute(
 	resolver ModelResolver,
 	requested core.RequestedModelSelector,
 ) (core.ModelSelector, []string, error) {
-	selector, route, _, err := resolveExecutionRoute(ctx, provider, resolver, requested)
+	selector, route, _, _, err := resolveExecutionRoute(ctx, provider, resolver, requested)
 	return selector, route, err
 }
 
@@ -257,20 +258,26 @@ func resolveExecutionRoute(
 	provider core.RoutableProvider,
 	resolver ModelResolver,
 	requested core.RequestedModelSelector,
-) (core.ModelSelector, []string, bool, error) {
+) (core.ModelSelector, []string, bool, string, error) {
 	requested = core.NewRequestedModelSelector(requested.Model, requested.ProviderHint)
 
 	var (
 		resolvedSelector core.ModelSelector
 		route            []string
 		aliasApplied     bool
+		virtualModelID   string
 		err              error
 	)
 
 	if resolver != nil {
 		resolvedSelector, route, aliasApplied, err = resolveRequestedModel(ctx, resolver, requested)
 		if err != nil {
-			return core.ModelSelector{}, nil, false, err
+			return core.ModelSelector{}, nil, false, "", err
+		}
+		if _, routed := resolver.(RoutedModelResolver); routed && aliasApplied {
+			// A virtual redirect can apply without recording a route.
+			// Record its name before the provider registry canonicalizes it.
+			virtualModelID = requested.Model
 		}
 		requested = core.NewRequestedModelSelector(resolvedSelector.QualifiedModel(), "")
 	}
@@ -280,19 +287,19 @@ func resolveExecutionRoute(
 		if err != nil {
 			if resolvedSelector != (core.ModelSelector{}) {
 				// Preserve alias targets so callers can refresh the concrete provider before retrying.
-				return resolvedSelector, route, aliasApplied, err
+				return resolvedSelector, route, aliasApplied, virtualModelID, err
 			}
-			return core.ModelSelector{}, nil, false, err
+			return core.ModelSelector{}, nil, false, "", err
 		}
-		return providerSelector, route, aliasApplied || providerChanged, nil
+		return providerSelector, route, aliasApplied || providerChanged, virtualModelID, nil
 	}
 
 	if resolvedSelector != (core.ModelSelector{}) {
-		return resolvedSelector, route, aliasApplied, nil
+		return resolvedSelector, route, aliasApplied, virtualModelID, nil
 	}
 
 	resolvedSelector, err = requested.Normalize()
-	return resolvedSelector, route, aliasApplied, err
+	return resolvedSelector, route, aliasApplied, virtualModelID, err
 }
 
 // resolveRequestedModel resolves through a RoutedModelResolver or

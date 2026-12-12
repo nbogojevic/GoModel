@@ -13,6 +13,9 @@ type RequestModelResolution struct {
 	ProviderType     string
 	ProviderName     string
 	AliasApplied     bool
+	// VirtualModelID is the outermost applied virtual model, even when no
+	// override required recording the full VirtualModelPath.
+	VirtualModelID string
 	// Slowdown is the extra-time factor selected for this request. A value of
 	// 0.5 adds 50% of measured inference time; zero disables slowdown.
 	Slowdown float64

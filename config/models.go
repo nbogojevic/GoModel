@@ -27,6 +27,10 @@ type ModelsConfig struct {
 	// Default: false.
 	VLLMDiscoveryCompat bool `yaml:"vllm_discovery_compat" env:"MODELS_VLLM_DISCOVERY_COMPAT"`
 
+	// ResponseModelUseVirtualID returns the outermost applied virtual model
+	// as model in OpenAI Chat Completions responses. Default: false.
+	ResponseModelUseVirtualID bool `yaml:"response_model_use_virtual_id" env:"RESPONSE_MODEL_USE_VIRTUAL_ID"`
+
 	// UnqualifiedModelIDsAtModelsEndpoint controls whether GET /v1/models
 	// returns bare model IDs (gpt-5) instead of provider-qualified ones
 	// (openai/gpt-5). When two providers expose the same model ID, only the

@@ -594,6 +594,16 @@ This is not the reverse of [exposing only redirects](#expose-only-redirects):
 that setting only changes what `GET /v1/models` lists, while the availability
 default decides which models requests may call at all.
 
+## Return the virtual model ID in chat responses
+
+By default, the `model` field in OpenAI Chat Completions responses identifies the
+backend. Set `RESPONSE_MODEL_USE_VIRTUAL_ID=true` (or
+`models.response_model_use_virtual_id: true` in `config.yaml`) to return the
+outermost virtual model ID instead, for both JSON responses and streaming chunks
+that carry a `model` field. Direct model requests, other endpoints, and the model
+catalog are unchanged. GoModel still uses the concrete backend for routing,
+usage, and request logs.
+
 ## Expose only redirects
 
 To hide provider models from `GET /v1/models`, set:
