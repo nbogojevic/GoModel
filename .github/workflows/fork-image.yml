@@ -31,8 +31,10 @@ jobs:
           node-version: '22.23.2'
       - name: Build the embedded dashboard
         run: make frontend
+      # The upstream testconventions suite expects PostgreSQL and MongoDB CI
+      # services. This focused image workflow does not run the backend matrix.
       - name: Test the affected packages
-        run: go test ./config ./internal/core ./internal/gateway ./internal/server ./internal/app ./internal/virtualmodels ./internal/responsecache ./internal/testconventions
+        run: go test ./config ./internal/core ./internal/gateway ./internal/server ./internal/app ./internal/virtualmodels ./internal/responsecache
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
         with:
